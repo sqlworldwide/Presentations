@@ -1,0 +1,117 @@
+# =====================================================================
+# PostgreSQL vs. SQL Server: Backup and Restore Strategy Differences
+# Demo environment
+#
+# DEMO ONLY - DO NOT USE IN PRODUCTION
+# The password below is a throwaway demo credential.
+#
+# Run from: the folder that holds this file. Any short local folder works
+#           on any Windows computer; C:\PgDemo is the example in the READMEs.
+# Shell:    [WINDOWS POWERSHELL]
+#
+# IMAGE:  Pinned on 2026-11-19 to PostgreSQL 18.7 by digest, the exact image
+#         used in the 2026-11-18 test run. Docker uses the digest, so every
+#         computer gets the same image. Do not change this to postgres:latest,
+#         postgres:19 or postgres:18: PostgreSQL 19 was released on 2026-11-19
+#         and the demos were tested on 18.7 only. Pin checked 2026-11-19 on the
+#         presentation laptop: container created from this digest, preflight
+#         passed. A fresh download by digest is still to be tested on a second
+#         computer. To go back, delete everything from @ to the end of the
+#         three image lines.
+#
+# STATUS: TESTED 2026-11-18 on the presentation laptop (Docker Engine 29.9.3,
+#         Compose v5.7.0). No changes were needed.
+# =====================================================================
+
+name: pgdemo
+
+services:
+
+  # One-shot helper. Named volumes that the image does not know about are
+  # created owned by root. PostgreSQL runs as the Linux user "postgres" and
+  # must be able to write to the WAL archive and the backup folder.
+  volume-init:
+    image: postgres:18.7@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    container_name: pgdemo-volume-init
+    user: root
+    entrypoint:
+      - bash
+      - -c
+      - "chown postgres:postgres /walarchive /backups && chmod 700 /walarchive /backups && echo volume-init done"
+    volumes:
+      - walarchive:/walarchive
+      - backups:/backups
+    restart: "no"
+
+  # The primary cluster. Demos 1, 2 and 3 run here. Demo 4 breaks it.
+  pgdemo:
+    image: postgres:18.7@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    container_name: pgdemo
+    hostname: pgdemo
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD: "DemoOnly-NotForProd-2026"   # DEMO ONLY - DO NOT USE IN PRODUCTION
+      TZ: "UTC"
+    ports:
+      - "54318:5432"
+    volumes:
+      - pgdemo_data:/var/lib/postgresql        # PostgreSQL 18 image: PGDATA is /var/lib/postgresql/18/docker
+      - walarchive:/walarchive
+      - backups:/backups
+      - ./setup:/demo:ro
+      - ./setup/01_create_demo_databases.sql:/docker-entrypoint-initdb.d/01_create_demo_databases.sql:ro
+    # [POSTGRESQL CONFIGURATION] passed on the server command line.
+    # The postgresql.conf equivalent is:
+    #   wal_level = replica
+    #   archive_mode = on
+    #   archive_command = 'test ! -f /walarchive/%f && cp %p /walarchive/%f'
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - "archive_command=test ! -f /walarchive/%f && cp %p /walarchive/%f"
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -d salesdb -Atc 'select 1' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # The recovery target for Demo 4. Not started by "docker compose up -d".
+  # It has NO POSTGRES_PASSWORD on purpose: if its data directory is empty the
+  # image refuses to start, instead of silently creating a new empty cluster.
+  pgrestore:
+    image: postgres:18.7@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    container_name: pgrestore
+    hostname: pgrestore
+    profiles: ["restore"]
+    environment:
+      TZ: "UTC"
+    ports:
+      - "54319:5432"
+    volumes:
+      - pgrestore_data:/var/lib/postgresql
+      - walarchive:/walarchive:ro
+      - backups:/backups:ro
+      - ./setup:/demo:ro
+    # Archiving is off here so rehearsals never write a second timeline into
+    # the shared archive. Recovery settings are written into postgresql.conf
+    # by /demo/demo4_prepare_restore.sh.
+    command:
+      - postgres
+      - -c
+      - archive_mode=off
+
+volumes:
+  pgdemo_data:
+    name: pgdemo_primary_data
+  pgrestore_data:
+    name: pgdemo_restore_data
+  walarchive:
+    name: pgdemo_walarchive
+  backups:
+    name: pgdemo_backups
