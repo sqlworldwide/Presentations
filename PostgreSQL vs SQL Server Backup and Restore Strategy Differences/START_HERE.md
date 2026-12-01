@@ -46,7 +46,7 @@ Everything here is **DEMO ONLY - DO NOT USE IN PRODUCTION**. The password in the
 
 - One PostgreSQL 18.7 server in a Docker container, with two small databases (`salesdb`, `hrdb`) and WAL archiving switched on.
 - A second container, started only in Demo 4, that is recovered to a point in time.
-- Four demos, run in order as one chain: logical backup, base backup, a look at WAL archiving at work, point-in-time recovery. Archiving is switched on when the server starts in Part 5, before any backup is taken. About 33 minutes of commands in total.
+- Four demos, run in order as one chain: logical backup, base backup, a look at WAL archiving at work, point-in-time recovery. Archiving is switched on when the server starts in Part 5, before any backup is taken. 
 
 **How to read this guide**
 
