@@ -16,6 +16,9 @@ December 16, 2026
 
 You will plan a small library database with Copilot, review the proposed changes, apply them, then change the design.
 
+## Source code
+https://github.com/sqlworldwide/Presentations/tree/master/Plan%20Review%20Apply%20-%20Designing%20a%20Database%20with%20Copilot
+
 ## You need
 - VS Code with the **MSSQL** extension and **GitHub Copilot Chat**
 - A SQL Server instance where you can create a database
