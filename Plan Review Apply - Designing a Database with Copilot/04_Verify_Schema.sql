@@ -1,7 +1,6 @@
 /************************************************************
 04_Verify_Schema.sql
 Check what is really in LibraryDemo (read-only, except step 5, which rolls back)
-Extended demo - derived from AI in the SQL World, PASS Summit West 2026
 Written by Taiob Ali with assistance from Claude
 taiob@sqlworldwide.com
 https://bsky.app/profile/sqlworldwide.bsky.social

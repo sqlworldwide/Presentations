@@ -1,7 +1,6 @@
 /************************************************************
 02_Setup_Database.sql
 Creates an empty LibraryDemo database for the Schema Designer demo (03)
-Extended demo - derived from AI in the SQL World, PASS Summit West 2026
 Written by Taiob Ali with assistance from Claude
 taiob@sqlworldwide.com
 https://bsky.app/profile/sqlworldwide.bsky.social
